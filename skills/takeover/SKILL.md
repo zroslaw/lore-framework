@@ -1,4 +1,5 @@
 ---
+name: takeover
 description: "BETA — Take over a session from another coding engine: explore recent Codex/Claude Code/Cursor sessions and continue one here with its context restored, or take over directly when a session id or log path is given. Usage: /lr:takeover [<session-id | log-path>]"
 ---
 

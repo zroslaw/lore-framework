@@ -1,4 +1,5 @@
 ---
+name: being
 description: "Manage Lore Beings from one entry point. Usage: /lr:being [help|status|init|create|validate|logs|keeper|engine|workspace|pause|resume]"
 argument-hint: "[help|status|init|create|validate|logs|keeper|engine|workspace|pause|resume] ..."
 ---

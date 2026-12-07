@@ -1,4 +1,5 @@
 ---
+name: create-repo
 description: "Scaffold a new agent repository. Usage: /lr:create-repo <lore-agent-repo>"
 argument-hint: "<lore-agent-repo>"
 ---

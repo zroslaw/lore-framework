@@ -1,4 +1,5 @@
 ---
+name: workspace-push
 description: "Publish workspace-level state — commit framework-managed workspace files (descriptor, memory file, gitignore, README, registered shortcuts) and push the workspace repo."
 ---
 

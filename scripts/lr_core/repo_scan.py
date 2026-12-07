@@ -30,6 +30,7 @@ def shortcut_files(workspace):
         yield path, "claude", True
     for directory, engine, local in ((root / ".codex/skills", "codex", True),
                                      (root / ".cursor/skills", "cursor", True),
+                                     (root / ".agents/skills", "antigravity", True),
                                      (Path.home() / ".codex/skills", "codex", False)):
         for path in sorted(directory.glob("lr-*-agent/SKILL.md")):
             yield path, engine, local

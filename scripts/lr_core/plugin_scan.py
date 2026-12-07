@@ -26,6 +26,7 @@ def installed_trees(engine, home):
                   ".codex/.tmp/marketplaces/*/VERSION"],
         "cursor": [".cursor/plugins/*/*/VERSION", ".cursor/plugins/*/*/*/VERSION",
                    ".cursor/plugins/*/*/*/*/VERSION"],
+        "antigravity": [".gemini/config/plugins/*/VERSION", ".gemini/antigravity-cli/plugins/*/VERSION"],
     }
     roots = set()
     for pattern in patterns.get(engine, []):
@@ -33,7 +34,7 @@ def installed_trees(engine, home):
             root = os.path.dirname(path)
             # VERSION is not a plugin identity: avoid unrelated plugins with numeric stamps.
             for manifest in (".claude-plugin/plugin.json", ".codex-plugin/plugin.json",
-                             ".cursor-plugin/plugin.json"):
+                             ".cursor-plugin/plugin.json", ".antigravity-plugin/plugin.json"):
                 try:
                     if json.loads(read_text(os.path.join(root, manifest)) or "{}").get("name") == "lr":
                         roots.add(os.path.realpath(root))
@@ -77,7 +78,8 @@ def scan_plugin(root, engine, no_network=False, home=None):
     for rel, optional in ((".claude-plugin/plugin.json", False),
                           (".claude-plugin/marketplace.json", True),
                           (".cursor-plugin/plugin.json", False),
-                          (".codex-plugin/plugin.json", True)):
+                          (".codex-plugin/plugin.json", True),
+                          (".antigravity-plugin/plugin.json", False)):
         path = root / rel
         if optional and not path.exists():
             continue

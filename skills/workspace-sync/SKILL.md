@@ -1,4 +1,5 @@
 ---
+name: workspace-sync
 description: "Synchronize the whole workspace — commit uncommitted Lore, merge in what teammates pushed, and publish every agent repo to its remote; bring source repos up to date; clean up dead worktrees. Nothing is discarded to make a sync succeed."
 ---
 

@@ -1,4 +1,5 @@
 ---
+name: summarize
 description: "Write a committable markdown summary of the session. Run as the final step of finalization."
 ---
 

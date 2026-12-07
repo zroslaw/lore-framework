@@ -1,4 +1,5 @@
 ---
+name: finalize
 description: "Full session finalization — reflect, merge, summarize, then commit and push. Run at end of session."
 argument-hint: "[--transcript]"
 ---

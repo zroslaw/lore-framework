@@ -48,6 +48,7 @@ readers, not a second definition — never stage from a remembered copy of it:
 | `.claude/commands/lr-*-agent.md` | `register-agent` / `register-repo`, `update` migrations |
 | `.codex/skills/lr-*-agent/SKILL.md` | `register-agent` / `register-repo`, `update` migrations |
 | `.cursor/skills/lr-*-agent/SKILL.md` | `register-agent` / `register-repo`, `update` migrations |
+| `.agents/skills/lr-*-agent/SKILL.md` | `register-agent` / `register-repo`, `update` migrations |
 | `.claude/settings.json` | `workspace-init` (merged, not regenerated) |
 | `.cursor/settings.json` | `workspace-init` (merged, not regenerated) |
 
@@ -58,7 +59,7 @@ which `workspace-init` merges two keys. So the memory-file rule in Step 3 applie
 force, not less: **note in the plan when the staged diff extends beyond our own keys**, because the
 user is confirming their own unrelated edits ride along in this commit.
 
-All three engines' per-agent shortcuts are workspace-local as of v37, so all three publish here.
+All four engines' per-agent shortcuts are workspace-local, so all four publish here.
 Codex shortcuts left in `~/.codex/skills/` by an earlier framework version are the exception: that
 directory is outside the workspace repo and no publish path can reach it. Relocate them with
 `migrations/37.md` (via `/lr:update`) or by re-registering — finding S15 names the ones it can see.

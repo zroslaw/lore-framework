@@ -85,7 +85,7 @@ ENGINE_FILES = (
 # Engines with no project-scope plugin mechanism at all. Reported, never
 # silently omitted: a summary that lists two engines reads as "all of them" to
 # anyone who does not already know there are three.
-UNSUPPORTED_ENGINES = ("codex",)
+UNSUPPORTED_ENGINES = ("codex", "antigravity")
 
 
 class PluginConfigError(Exception):

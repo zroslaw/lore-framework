@@ -53,6 +53,7 @@ MANAGED_PATHS = (
     ".claude/commands/lr-*-agent.md",
     ".codex/skills/lr-*-agent/SKILL.md",
     ".cursor/skills/lr-*-agent/SKILL.md",
+    ".agents/skills/lr-*-agent/SKILL.md",
     # Project-scope plugin settings (v43). Managed but *shared*: unlike every
     # other path here, these two files carry team content we did not write —
     # permissions, hooks, env. They are in this set so `workspace-push`
@@ -849,6 +850,8 @@ def shortcut_inventory(workspace):
             os.path.join(workspace, ".codex", "skills")),
         "cursor": _names_from_dirs(
             os.path.join(workspace, ".cursor", "skills")),
+        "antigravity": _names_from_dirs(
+            os.path.join(workspace, ".agents", "skills")),
         "codex_home": _names_from_dirs(
             os.path.expanduser("~/.codex/skills")),
     }
@@ -886,6 +889,7 @@ def shortcut_targets(workspace):
     for root, workspace_local in (
             (os.path.join(workspace, ".codex", "skills"), True),
             (os.path.join(workspace, ".cursor", "skills"), True),
+            (os.path.join(workspace, ".agents", "skills"), True),
             (os.path.expanduser("~/.codex/skills"), False)):
         try:
             files.extend((os.path.join(root, name, "SKILL.md"), workspace_local)

@@ -64,6 +64,7 @@ ENGINE_PROGRAMS = {
     "claude": "claude",
     "codex": "codex",
     "cursor-agent": "cursor",
+    "agy": "antigravity",
 }
 # Engines shipped as scripts run under an interpreter, so the program field is
 # the runtime and the engine name sits in a later argv token. Scanning later
@@ -81,6 +82,8 @@ ENGINE_HOME_DIRS = (
     ("~/.codex", "codex"),
     ("~/.cursor", "cursor"),
     ("~/.claude/plugins", "claude"),
+    ("~/.gemini/config", "antigravity"),
+    ("~/.gemini/antigravity-cli", "antigravity"),
 )
 DEFAULT_ENGINE = "claude"
 

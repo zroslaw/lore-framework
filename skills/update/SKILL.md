@@ -1,4 +1,5 @@
 ---
+name: update
 description: "Update domain artifacts to match the installed framework version. Usage: /lr:update [--dry-run]"
 argument-hint: "[--dry-run]"
 ---

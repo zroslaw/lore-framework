@@ -430,9 +430,9 @@ Report what was written, committed, pushed, and what remains. Phrase scanner-own
 as their `check --workspace` findings. When the user declines Step 8 or publication is partial, name
 the exact recovery command or repo rather than claiming the workspace is published.
 
-**Name the plugin-settings outcome in one line, including Codex.** Say which of the two files were
+**Name the plugin-settings outcome in one line, including Codex and Antigravity.** Say which of the two files were
 created, updated, or left unchanged, name any file reported as an error with its reason, and say
-that Codex has no project-scope mechanism. A summary that lists Claude and Cursor and stops has told
+that Codex and Antigravity have no generated project-scope mechanism here. A summary that lists Claude and Cursor and stops has told
 a mixed-engine team that everyone is covered.
 
 ---
@@ -447,10 +447,11 @@ install:
 | Claude Code | `.claude/settings.json` | `extraKnownMarketplaces` + `enabledPlugins` |
 | Cursor | `.cursor/settings.json` | `plugins."lore-framework/lr"`, carrying `gitUrl` so no prior marketplace registration is needed |
 | Codex | — | none exists |
+| Antigravity | — | not generated yet |
 
-**Codex has no equivalent, and the summary must say so.** Repository-scoped marketplace registration
+**Codex and Antigravity have no generated project-scope settings entry here, and the summary must say so.** Repository-scoped marketplace registration
 plus a per-repo enable is an open upstream request (`openai/codex#18115`). Reporting two engines
-without naming the third reads as "all of them" to anyone who does not already know there are three.
+without naming the other two reads as "all of them" to anyone who does not already know there are four.
 
 `lr-core workspace-plugin-config` owns the write. Three properties it guarantees, none of which
 survives being restated as prose for a model to execute:

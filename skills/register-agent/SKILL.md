@@ -1,4 +1,5 @@
 ---
+name: register-agent
 description: "Create or refresh a direct boot shortcut for one specific lore agent. Usage: /lr:register-agent [<lore-agent-repo>] <agent-name>"
 argument-hint: "[<lore-agent-repo>] <agent-name>"
 ---

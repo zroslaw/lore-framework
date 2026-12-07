@@ -1,4 +1,5 @@
 ---
+name: merge
 description: "Integrate reflection topics into the agent's lore. Run after /lr:reflect."
 ---
 

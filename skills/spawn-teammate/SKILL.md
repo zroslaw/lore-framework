@@ -1,4 +1,5 @@
 ---
+name: spawn-teammate
 description: "BETA — Spawn lore agents as Agent Teams teammates. Usage: /lr:spawn-teammate [<agent-name> ...]"
 argument-hint: "[<agent-name> ...]"
 ---

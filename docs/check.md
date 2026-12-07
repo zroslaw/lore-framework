@@ -35,7 +35,8 @@ Arguments:
 The script reads only the session directory's repos. Context probes inspect descriptor
 presence upward and one child level downward to explain a wrong-directory launch; they do
 not scan or modify the repos found there. The plugin's own files and engine install inventory
-are necessarily outside that directory. `.agents/skills` support is postponed.
+are necessarily outside that directory. Antigravity workspace shortcuts under `.agents/skills/`
+are scanned by `repo_scan.py` and `workspace_scan.py`.
 
 If the script exits nonzero or returns `fatal`, report the command and error. Do not invent
 an exact count from a manual approximation. This is an implementation script, not a literate

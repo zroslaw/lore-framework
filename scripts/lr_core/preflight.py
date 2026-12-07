@@ -407,18 +407,24 @@ def detect_engine(root, override=None):
 
     Step 3: process ancestry (`_walk_ancestors`), nearest ancestor first, via
     `_engine_from_args`. This is the only signal that observes which engine is
-    actually running, so it outranks every filesystem heuristic below. Nearest
-    wins: `claude` launched from Cursor's integrated terminal must resolve to
-    claude, and its `claude` ancestor is closer than the `Cursor` app process.
+    actually running, so it outranks the Antigravity env vars and filesystem
+    heuristics below. Nearest wins: `claude` launched from Cursor's or
+    Antigravity's terminal must resolve to claude, and its `claude` ancestor is
+    closer than the host process.
 
-    Step 4: containment — <framework-root> lives inside an engine's plugin
+    Step 4: Antigravity session env vars (`ANTIGRAVITY_AGENT` truthy or
+    `ANTIGRAVITY_CONVERSATION_ID` non-empty) -> antigravity. Checked after
+    ancestry so child engines launched from an Antigravity shell still match
+    their own process first.
+
+    Step 5: containment — <framework-root> lives inside an engine's plugin
     store (ENGINE_HOME_DIRS), compared on path boundaries rather than string
     prefixes, and in both logical and symlink-resolved form (see the comment at
     the loop for why one form alone is wrong in each direction). This answers
     "which engine installed this tree", which is good evidence when `ps` is
     blocked (Codex's sandbox) and the plugin was installed natively.
 
-    Step 5: default to DEFAULT_ENGINE ("claude", the reference profile) with
+    Step 6: default to DEFAULT_ENGINE ("claude", the reference profile) with
     confidence "assumed", so the caller can say so rather than presenting a
     guess as a finding. The detail distinguishes the two ways of getting here,
     because they need different remedies: ancestry that ran and found nothing
@@ -473,6 +479,11 @@ def detect_engine(root, override=None):
         if hit:
             return _result(hit, "ancestry", "confident",
                            "ancestor pid %d runs %s" % (pid, args.split()[0]))
+
+    if (os.environ.get("ANTIGRAVITY_AGENT", "").strip().lower() not in ("", "0", "false")
+            or os.environ.get("ANTIGRAVITY_CONVERSATION_ID", "").strip()):
+        return _result("antigravity", "env", "confident",
+                       "ANTIGRAVITY_AGENT or ANTIGRAVITY_CONVERSATION_ID is set")
 
     # Both the logical and the resolved path count, on both sides. Resolving is
     # required for the /var -> /private/var class of trap (see version-check.md,
@@ -799,9 +810,10 @@ def cmd_preflight(args, res):
     # governed by the profile's bindings.
     res.data["engine"] = detect_engine(root, override=getattr(args, "engine", None))
     if res.data["engine"]["confidence"] == "assumed":
+        engines = "|".join(sorted(set(ENGINE_PROGRAMS.values())))
         res.warn("engine could not be determined (%s); assuming the %s profile "
-                 "— re-run with --engine <claude|codex|cursor> if that is wrong"
-                 % (res.data["engine"]["detail"], res.data["engine"]["name"]))
+                 "— re-run with --engine <%s> if that is wrong"
+                 % (res.data["engine"]["detail"], res.data["engine"]["name"], engines))
 
     agent = _resolve_agent(args, res, workspace)
     if agent is None:

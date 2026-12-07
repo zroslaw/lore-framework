@@ -1,4 +1,5 @@
 ---
+name: pull-lore
 description: "Mid-session refresh of just the active agents' lore agent repos (use /lr:workspace-pull for full-workspace refresh). Pulls each repo and re-loads role + lore-context."
 ---
 

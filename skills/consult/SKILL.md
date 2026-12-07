@@ -1,4 +1,5 @@
 ---
+name: consult
 description: "Ask another lore agent a focused one-off question without attaching it. Usage: /lr:consult <agent-name> [hint]"
 argument-hint: "<agent-name> [hint]"
 ---

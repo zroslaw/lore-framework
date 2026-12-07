@@ -1,4 +1,5 @@
 ---
+name: recall
 description: "Recall lore topics relevant to the current session. Optional hint focuses the search. Usage: /lr:recall [hint]"
 argument-hint: "[hint]"
 ---

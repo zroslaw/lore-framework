@@ -1,6 +1,6 @@
 {
   "name": "lr",
-  "version": "1.47.0",
+  "version": "1.48.0",
   "description": "Lore Agents — named AI specialists that learn and grow with you",
   "author": {
     "name": "Yaroslav Panasyuk"
@@ -21,7 +21,7 @@
   "interface": {
     "displayName": "Lore Agents",
     "shortDescription": "Named AI specialists that learn and grow with you",
-    "longDescription": "Lore Agents helps you organize long-term work with AI around a team of named specialists. Each specialist has a role, durable identity, and git-backed Markdown knowledge base. As you work together, it captures useful decisions, feedback, domain knowledge, and operational wisdom, so future sessions start with experience instead of repeated context. The framework provides skills to boot agents, recall and share their knowledge, reflect and merge new learning at session end, manage agent repos, initialize workspaces, and work across Claude Code, Codex, and Cursor.",
+    "longDescription": "Lore Agents helps you organize long-term work with AI around a team of named specialists. Each specialist has a role, durable identity, and git-backed Markdown knowledge base. As you work together, it captures useful decisions, feedback, domain knowledge, and operational wisdom, so future sessions start with experience instead of repeated context. The framework provides skills to boot agents, recall and share their knowledge, reflect and merge new learning at session end, manage agent repos, initialize workspaces, and work across Claude Code, Codex, Cursor, and Antigravity.",
     "developerName": "Yaroslav Panasyuk",
     "category": "Productivity",
     "capabilities": [

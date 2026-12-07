@@ -1,4 +1,5 @@
 ---
+name: unregister-agent
 description: "Remove a direct boot shortcut for one specific lore agent. Usage: /lr:unregister-agent [<lore-agent-repo>] <agent-name>"
 argument-hint: "[<lore-agent-repo>] <agent-name>"
 ---

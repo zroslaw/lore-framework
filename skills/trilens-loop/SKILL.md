@@ -1,4 +1,5 @@
 ---
+name: trilens-loop
 description: "Review the current session's changes from three independent perspectives, fix what matters, and repeat until clean. Optional free-text amendments to the flow. Usage: /lr:trilens-loop [amendments]"
 argument-hint: "[free-text amendments]"
 ---

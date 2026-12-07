@@ -60,8 +60,10 @@ any `<placeholder>`:
   `.cursor/skills/lr-<agent-name>-agent/SKILL.md`
 - **Codex** — workspace-local skill:
   `.codex/skills/lr-<agent-name>-agent/SKILL.md`
+- **Antigravity** — workspace-local skill:
+  `.agents/skills/lr-<agent-name>-agent/SKILL.md`
 
-All three are workspace-local, so all three are published by `/lr:workspace-push` and arrive for a
+All four are workspace-local, so all four are published by `/lr:workspace-push` and arrive for a
 teammate by git. Codex also loads personal skills from `~/.codex/skills/`, which is where the
 framework wrote its shortcuts before v37; never write there now — that copy reaches nobody else, and
 `check --workspace` finding S15 asks for any leftover to be relocated (`migrations/37.md` does it in
@@ -69,7 +71,7 @@ bulk). Codex resolves the workspace-local root from the git root of the session'
 see `docs/engines/codex.md` § Where per-agent shortcuts live.
 
 All generated shortcuts must remain thin delegations to the active framework boot entry point.
-They pin only the agent identity and the agent directory — workspace-relative in the three
+They pin only the agent identity and the agent directory — workspace-relative in the four
 workspace-local locations, absolute only in the user-global `~/.codex/skills/`, which has no
 workspace root to be relative to. They must never bake a plugin-cache path, scan for a framework
 checkout, select an installed version, or inline boot logic.
@@ -119,7 +121,7 @@ sentence into the generated shortcut, substituting `<agent-name>` and the agent 
 
 Which form of the directory depends on the location, and only on the location:
 
-- **Workspace-local** (`.claude/commands/`, `<workspace>/.codex/skills/`, `<workspace>/.cursor/skills/`)
+- **Workspace-local** (`.claude/commands/`, `<workspace>/.codex/skills/`, `<workspace>/.cursor/skills/`, `<workspace>/.agents/skills/`)
   → `<agent-dir-rel>`, **the relative form, never `<agent-dir>`**. These files are committed, and a
   relative target is the whole point (`conventions.md` § Committed Artifacts Carry Relative Paths).
 - **User-global** (`~/.codex/skills/`, the pre-v37 location that migrations 33 and 37 still write and
@@ -168,7 +170,7 @@ disable-model-invocation: true
 The `paths:` scoping keeps the shortcut visible only when the matching repo is relevant in the
 workspace, and `disable-model-invocation: true` keeps it explicit-only.
 
-#### Codex
+#### Codex / Antigravity
 
 Write this `SKILL.md`:
 
@@ -193,7 +195,7 @@ For every register/unregister operation, after the artifact is written or delete
 1. **Ensure `<workspace>/AGENTS.md` exists** with the canonical payload. If it does not, or carries
    no `## Agents` heading, do not synthesize one here — report that the workspace memory file needs
    `/lr:workspace-init` and continue; registration itself has succeeded.
-2. **Rewrite the `## Agents` section body** from the shortcuts now on disk, across all three engine
+2. **Rewrite the `## Agents` section body** from the shortcuts now on disk, across all four engine
    locations (§ Engine-native shortcut locations) plus any legacy `~/.codex/skills/` shortcut for an
    agent in this workspace — an agent bootable only from the legacy location is still registered, and
    dropping it from the list would make the membership record disagree with what Codex offers. The section runs from its exact `## Agents`
@@ -259,7 +261,7 @@ These writes leave the workspace dirty. `/lr:workspace-push` publishes them.
 4. Create the parent directory if needed and write the current template.
 5. Maintain the workspace Agents section and the `CLAUDE.md` import stub (shared helper step above).
 6. Report the created shortcut in the engine-native form:
-   - **Claude Code / Cursor:** `/lr-<agent-name>-agent`
+   - **Claude Code / Cursor / Antigravity:** `/lr-<agent-name>-agent`
    - **Codex:** `$lr-<agent-name>-agent`
 
 ## Register Repo
@@ -287,7 +289,7 @@ These writes leave the workspace dirty. `/lr:workspace-push` publishes them.
 3. If the artifact does not exist, report `not registered` and stop successfully.
 4. Delete the artifact:
    - **Claude Code:** delete the `.md` file.
-   - **Cursor / Codex:** delete the `lr-<agent-name>-agent/` directory.
+   - **Cursor / Codex / Antigravity:** delete the `lr-<agent-name>-agent/` directory.
 
    On Codex, also check `~/.codex/skills/lr-<agent-name>-agent/SKILL.md`. Delete it too **when its
    boot line names an agent directory under this workspace** — a home shortcut is user-global, so

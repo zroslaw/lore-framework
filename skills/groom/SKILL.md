@@ -1,4 +1,5 @@
 ---
+name: groom
 description: "Iteratively improve Lore structure, retrieval efficiency, and prose quality. Usage: /lr:groom [<area-or-topic>] [--dry-run] [--all]"
 argument-hint: "[<area-or-topic>] [--dry-run] [--all]"
 ---

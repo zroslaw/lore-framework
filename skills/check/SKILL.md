@@ -1,4 +1,5 @@
 ---
+name: check
 description: "Check Lore installation health: plugin, agent repos, workspace, and repo freshness. Report first; offer fixes for approval."
 argument-hint: "[--full] [--plugin|--repos|--workspace] [--no-network] [symptom]"
 ---

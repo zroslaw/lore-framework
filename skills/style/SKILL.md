@@ -1,4 +1,5 @@
 ---
+name: style
 description: "Set the session's Lore communication style. Usage: /lr:style [plain] [dialogue] [follow], or /lr:style all|off. With no selector, activate all three. Each invocation replaces the active style set."
 ---
 

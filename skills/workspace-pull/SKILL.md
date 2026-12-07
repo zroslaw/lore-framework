@@ -1,4 +1,5 @@
 ---
+name: workspace-pull
 description: "Pull fresh workspace state — pull the workspace repo, clone repos declared in lore-workspace.md and lore-repo.md files that aren't here yet, then pull every top-level git repo."
 ---
 

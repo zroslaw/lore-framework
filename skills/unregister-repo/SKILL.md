@@ -1,4 +1,5 @@
 ---
+name: unregister-repo
 description: "Remove direct boot shortcuts for every lore agent in a repo. Usage: /lr:unregister-repo <lore-agent-repo>"
 argument-hint: "<lore-agent-repo>"
 ---

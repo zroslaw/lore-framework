@@ -1,4 +1,5 @@
 ---
+name: workspace-init
 description: "Initialize or converge a Lore workspace, including its AI routing map of repos and agents, canonical descriptions, managed workspace files, and optional confirmed publication."
 ---
 

@@ -72,8 +72,9 @@ Empirical basis, `codex-cli 0.142.5`, 2026-08-10, via `codex debug prompt-input`
 `SKILL.md` under `<git-root>/.codex/skills/` is listed to the model with its absolute path, from the
 git root and from any subdirectory; the same file under a non-git working directory is listed from
 that directory; a sibling directory of the git root is not. `<repo-root>/.agents/skills/` is
-discovered too — the framework does not use it, to keep one Codex-owned location per workspace and
-avoid colliding with other tools that share `.agents/`.
+discovered too — Lore Framework uses `.agents/skills/` for Antigravity shortcuts, so workspaces
+that register both `.codex/skills/` and `.agents/skills/` will expose shortcuts from both paths
+in Codex.
 
 ## Registered shortcut bootstrap
 

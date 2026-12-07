@@ -1,4 +1,5 @@
 ---
+name: reflect
 description: "Extract session knowledge into reflection topics. Run at end of session."
 ---
 
