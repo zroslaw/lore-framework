@@ -56,3 +56,5 @@ point of use; generated shortcuts do not implement a second resolver.
 - This profile documents the historical default. The framework was authored on Claude Code, so
   the shared procedure docs describe the Claude mechanism directly; other profiles state where
   they diverge and win on conflict (`agent-boot.md` Step 2).
+
+**Session identity (v49).** Engine session id: env `CLAUDE_CODE_SESSION_ID`. Other keys of the `session:` map: see `summarize.md` Step 2b.

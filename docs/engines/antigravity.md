@@ -65,3 +65,5 @@ Express parallel fan-outs with `invoke_subagent` rather than Claude's `Agent` to
    instructions in `Prompt`.
 3. **Wait reactively.** After launching subagents, stop calling tools if waiting for results;
    Antigravity resumes the host turn when subagent messages arrive.
+
+**Session identity (v49).** Engine session id: env `ANTIGRAVITY_CONVERSATION_ID`. `session-takeover` has no Antigravity log parser, so there is no `usage` block. Other keys of the `session:` map: see `summarize.md` Step 2b.

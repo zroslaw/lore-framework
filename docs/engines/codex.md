@@ -148,3 +148,5 @@ after the refresh. See `<framework-root>/INSTALL-CODEX.md` for the user-facing i
 - All values above are **facts to follow**, so you do not rediscover them at runtime.
 - This profile targets the **stable** `multi_agent` feature only. `multi_agent_v2` /
   `enable_fanout` are under development and off by default — do not depend on them.
+
+**Session identity (v49).** Engine session id: env `CODEX_THREAD_ID` (equals the rollout session id; probed on Codex CLI 0.179.0). Without it, the native rollout log that holds the Lore session UUID (strict match). Other keys of the `session:` map: see `summarize.md` Step 2b.

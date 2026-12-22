@@ -81,7 +81,8 @@ takes it as input. If it fails, run the identical command a second
 time so the search re-reads the logs on disk; do not use a timed sleep. If the
 retry still fails,
 stop before reflection writes and say that the current transcript could not be
-verified. Do not use the ordinary heuristic fallback for this mode.
+verified. Since v49 `--find-by-uuid` never falls back to another log, so `--require-verified` is
+kept only for compatibility.
 
 ## 2. Create private, temporary chunk input
 

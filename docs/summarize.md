@@ -75,6 +75,10 @@ artifacts:
   - { path: lore-framework/docs/summarize.md, kind: created }
   - { path: lore-framework/skills/summarize/SKILL.md, kind: created }
 consulted: []
+session:                          # flat map of strings; only known keys appear
+  engine: "claude"
+  engine_session_id: "0bec15b4-6f6e-4a52-9c2b-3d6a0f1e7a11"
+  runner_id: "run-8841"           # any key from whoever ran the session
 usage:
   models: [claude-sonnet-5]
   models_source: per-message   # per-message | session-level-last-used | unavailable
@@ -98,6 +102,11 @@ Field notes:
 - **`topics`** — free-form kebab-case tags for later analysis. Reuse tags already seen in prior summaries rather than inventing synonyms.
 - **`artifacts`** — files created, modified, or deleted during the session. `kind` is `created`, `modified`, or `deleted`. Paths relative to the workspace root.
 - **`consulted`** — agents queried via `/lr:consult` during this session. List of `{ agent, repo }` entries. Empty array if no consults.
+- **`session`** — an open, flat key/value map about where this session ran and who started it. Host schema only (guests follow `host_summary_path`, as for `usage`). Every value is a string. An unknown value is an **absent key** (no `null`). Nothing in it is required, a missing value never blocks a summary, and summaries written before v49 have none, so a reader shows "unknown", not an error. The values come from `session-takeover identity` (Step 2b); copy its output as is.
+  - **`engine`** — the engine that ran this summarize/finalize. One summary per finalize run: after an engine move it records the engine that ran finalize.
+  - **`engine_session_id`** — the engine's own id for this session, when found.
+  - **Every other key** belongs to whoever starts or runs the session (a program, a script, a person). The framework copies it and does not interpret it; a new key needs no framework change. Channels: environment variable `LORE_SESSION_<KEY>` (key = the rest, in lower case), or a line `Session <key>: <value>` in the text that started finalize. The line wins over the variable. A given `engine` or `engine_session_id` wins over the framework's own.
+  - **Rules** — key `[a-z][a-z0-9_]{0,47}`; value on one line, trimmed, 1–512 characters; at most 32 keys. A bad item is dropped with a warning, never cut. The summary is committed and pushed: **never put secrets in these values.**
 - **`usage`** — token/cost/model totals for the session, from Step 2's stats JSON. Host schema only (guests follow `host_summary_path` to reach it — not duplicated). Sub-fields:
   - **`models`** — ordered-unique list of model ids observed this session.
   - **`models_source`** — how the list was gathered: `per-message` (Claude/Codex, full fidelity), `session-level-last-used` (Cursor, only a single session-level `lastUsedModel` is available — not per-message), or `unavailable`.
@@ -261,14 +270,13 @@ you have seen all session, and "correcting" the hyphens back to underscores yiel
 prevent. The path is opaque: copy it, never normalize it.
 
 **How to read the result:**
-- **The pipeline printed stats → continue to Step 3.** This is the success case, and it stays the
-  success case *even if a `warning:` line was also printed on stderr* — the warning only means the
-  tool couldn't confirm the UUID and fell back to the most-recently-modified log for this engine
-  (normal for Cursor, whose printed output isn't grep-able; and for any engine whose transcript
-  hasn't flushed the UUID line yet). A stderr warning is **not** a skip signal.
-- **Only skip the rest of this step (warn and continue to Step 3) if `--find-by-uuid` printed _no
-  path at all_ on stdout, or exited non-zero** — that means there were genuinely no candidate logs
-  from which to calculate usage.
+- **The pipeline printed stats → continue to Step 2b.** This is the success case.
+- **Only skip the rest of this step (warn and continue to Step 2b) if `--find-by-uuid` printed _no
+  path at all_ on stdout, or exited non-zero.** Since v49 `--find-by-uuid` accepts only a log that
+  contains the UUID; it never falls back to another log, because under concurrent sessions that log
+  belongs to a different session and would put its usage in this summary. No match means
+  `usage` is omitted and the one-line warning is owed — for example Cursor when its printed output
+  is not yet in the store, or an engine whose transcript has not flushed the UUID line yet.
 
 The stats verb, for reference — you do not invoke it separately:
 
@@ -287,6 +295,28 @@ above — when you assemble frontmatter in Step 10. Do not rely on reading that 
 remind you: this document is long, and an agent that pages through it can reach the assembly step
 having forgotten that a `usage:` block is owed. If Step 2 produced a stats JSON, a host summary
 without `usage:` is incomplete; if it did not, the warning line above is owed instead.
+
+### Step 2b: Resolve the session identity
+
+This step produces the host summary's `session:` block. It is a required attempt and
+non-blocking: it never fails a summary and needs no network. Run it once, after Step 2.
+
+Look at the text that started finalize (or this summarize run) for lines of the form
+`Session <key>: <value>`. Pass **only those lines, copied exactly**, on standard input. Keep the
+quoted `'LORE_SESSION_INPUT'` delimiter, so the shell does not expand the values:
+
+```bash
+"<framework-root>/scripts/session-takeover" identity --engine <engine> --lore-uuid "<full-uuid>" --input - <<'LORE_SESSION_INPUT'
+Session <key>: <value>
+LORE_SESSION_INPUT
+```
+
+- No such line → run the same command without `--input -` and without the here-document. Do not
+  invent a line, a key, or a value.
+- The script also reads the `LORE_SESSION_<KEY>` environment variables. It prints the
+  `session:` block as YAML. **Copy it into the frontmatter as is.**
+- A `warning:` line on stderr names a dropped item. Say it in one line and continue.
+- If the command itself fails, write `session:` with only `engine: "<engine>"` and continue.
 
 `session-takeover archive` remains available as a manual, dormant maintenance command. Summarize and finalize must not invoke it; any future use or redesign requires an explicit feature decision.
 
@@ -400,6 +430,8 @@ section.
 
 Add `framework_version` from `<framework-root>/VERSION`.
 
+Add the `session:` block that Step 2b printed, as is.
+
 If Step 2 succeeded, add `usage:` from the stats JSON. Include `cost_usd` only when the stats JSON has a non-null value.
 
 **Before writing the file, confirm Step 2 actually ran.** You should be able to point at a
@@ -476,6 +508,8 @@ to find the raw session JSONL if they want to replay or inspect it. The same UUI
 | Disk write fails for any file | Report the failure with the composed text so the user can copy it manually; other files still get written |
 | `id -un` / `id -F` return empty | Omit the affected field, proceed |
 | Directory creation fails | Report error for that path, do not write there; other paths proceed |
+| Step 2b finds no value | The key is absent; never block the summary |
+| Step 2b command fails | Write `session:` with only `engine`; continue |
 | Step 2 can't resolve the native log or write stats | Print a one-line warning, omit `usage` frontmatter; write the summary as normal |
 | Early session hazy due to compaction | Narrative says so plainly; do not fabricate detail |
 

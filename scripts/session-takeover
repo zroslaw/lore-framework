@@ -26,6 +26,8 @@ Usage:
     session-takeover <session-id | log-path> [-o digest.md] [--json out.json]
     session-takeover stats <session-id | log-path> --stats stats.json
     session-takeover archive <session-id | log-path> -o archive.md  # manual, dormant
+    session-takeover identity --engine E [--lore-uuid U] [--input FILE|-]
+    session-takeover --find-by-uuid U --engine E   # verified match only; no fallback (v49)
     session-takeover reflection-input <session-id | log-path> --engine E --output-dir DIR
 
 With no -o, the digest is written to stdout.
@@ -40,6 +42,7 @@ import os
 import re
 import sqlite3
 import sys
+import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -1526,7 +1529,7 @@ def write_archive(path, text):
 # ------------------------------------------ session self-identification (A)
 
 
-def _candidate_logs(engine):
+def _candidate_logs(engine, limit=None):
     """(path, [files_to_grep]) for each candidate log of engine, newest first.
 
     For claude/codex the log file itself carries tool output (where a printed
@@ -1551,12 +1554,16 @@ def _candidate_logs(engine):
             path = Path(jsonl)
             if path.parent.name != path.stem:
                 continue
-            grep = [jsonl]
-            store = cursor_store_db_for_uuid(path.stem)
+            entries.append((os.path.getmtime(jsonl), jsonl, [jsonl]))
+    entries.sort(key=lambda e: e[0], reverse=True)
+    entries = entries[:limit]
+    if engine == "cursor":
+        # Only for the logs that are searched: one store lookup lists every
+        # chat directory, so doing it for all transcripts takes minutes.
+        for _mtime, p, grep in entries:
+            store = cursor_store_db_for_uuid(Path(p).stem)
             if store:
                 grep.append(str(store))
-            entries.append((os.path.getmtime(jsonl), jsonl, grep))
-    entries.sort(key=lambda e: e[0], reverse=True)
     return [(p, g) for _mtime, p, g in entries]
 
 
@@ -1571,17 +1578,179 @@ def _file_contains(path, needle):
 def find_native_log_by_uuid(session_uuid, engine, limit=50):
     """Resolve this session's native log by the lore UUID printed into it.
 
-    Returns (path, confidence) where confidence is "verified" (a candidate
-    contained the UUID) or "heuristic" (no match; most-recently-modified log
-    for this engine). Returns (None, None) when there are no candidates at all.
+    Returns (path, "verified") when a candidate log contains the UUID, and
+    (None, None) otherwise. There is no fallback: a log that does not contain
+    the UUID may belong to another, concurrent session, so returning it would
+    attribute that session's id and usage to this one (v49 fix).
     """
-    candidates = _candidate_logs(engine)[:limit]
+    candidates = _candidate_logs(engine, limit)
     for path, grep_files in candidates:
         if any(_file_contains(gf, session_uuid) for gf in grep_files):
             return path, "verified"
-    if candidates:
-        return candidates[0][0], "heuristic"
     return None, None
+
+
+def engine_id_from_log(path, engine):
+    """The engine's own session id, read from a verified native log path."""
+    path = Path(path)
+    if engine == "claude":
+        return path.stem
+    if engine == "codex":
+        m = re.search(r"([0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12})$",
+                      path.stem)
+        return m.group(1) if m else None
+    if engine == "cursor":
+        return path.parent.name
+    return None
+
+
+ENGINE_SESSION_ENV = {
+    "claude": "CLAUDE_CODE_SESSION_ID",
+    "codex": "CODEX_THREAD_ID",
+    "cursor": "CURSOR_CONVERSATION_ID",
+    "antigravity": "ANTIGRAVITY_CONVERSATION_ID",
+}
+
+SESSION_ENV_PREFIX = "LORE_SESSION_"
+SESSION_KEY_RE = re.compile(r"[a-z][a-z0-9_]{0,47}")
+SESSION_LINE_RE = re.compile(r"\s*Session ([^\s:]+):(.*)")
+SESSION_VALUE_MAX = 512
+SESSION_KEYS_MAX = 32
+FRAMEWORK_KEYS = ("engine", "engine_session_id")
+# Plain YAML scalars that a parser reads as something other than a string.
+YAML_WORDS = {"y", "n", "yes", "no", "true", "false", "on", "off", "null"}
+
+
+def _session_item(key, value, origin, warn):
+    """Apply the key and value rules. Returns the value to keep, or None.
+
+    An empty value means absent and is silent. A bad key or value is dropped
+    with a warning, never cut: a cut id is a wrong id.
+    """
+    if not SESSION_KEY_RE.fullmatch(key):
+        warn("dropped %s: key %r is not [a-z][a-z0-9_]{0,47}" % (origin, key))
+        return None
+    value = value.strip()
+    if not value:
+        return None
+    if len(value.splitlines()) > 1:
+        warn("dropped %s: value of %s has a line break" % (origin, key))
+        return None
+    if len(value) > SESSION_VALUE_MAX:
+        warn("dropped %s: value of %s is over %d characters"
+             % (origin, key, SESSION_VALUE_MAX))
+        return None
+    if any(c != "\t" and (unicodedata.category(c) in ("Cc", "Cs")
+                          or c in "\ufffe\uffff") for c in value):
+        warn("dropped %s: value of %s has a control character" % (origin, key))
+        return None
+    return value
+
+
+def engine_session_id(engine, lore_uuid, environ, limit=50):
+    """The engine's own id for this session, or None.
+
+    The engine's environment variable when it has one (claude, codex,
+    cursor, antigravity), else a strict native-log match on the lore UUID
+    (claude, codex, cursor). Never the most recently modified log. Never raises.
+    """
+    var = ENGINE_SESSION_ENV.get(engine)
+    if var and (environ.get(var) or "").strip():
+        return environ[var]
+    if not lore_uuid or engine not in ("claude", "codex", "cursor"):
+        return None
+    try:
+        path, _conf = find_native_log_by_uuid(lore_uuid, engine, limit)
+        return engine_id_from_log(path, engine) if path else None
+    except Exception:
+        return None
+
+
+def resolve_session_identity(engine, lore_uuid, input_text="", environ=None,
+                             warn=None, limit=50):
+    """The `session:` map of a host summary: flat, open, string values.
+
+    The framework adds only `engine` and `engine_session_id`. Every other key
+    comes from whoever starts or runs the session: an environment variable
+    `LORE_SESSION_<KEY>`, or a line `Session <key>: <value>` in the finalize
+    input (the line wins). A given value wins over the framework's own. An
+    unknown key is absent. Values are copied, never interpreted.
+    """
+    environ = os.environ if environ is None else environ
+    if warn is None:
+        def warn(message):
+            sys.stderr.write("warning: %s\n" % message)
+    given = {}
+    for name in sorted(environ):
+        if not name.startswith(SESSION_ENV_PREFIX):
+            continue
+        key = name[len(SESSION_ENV_PREFIX):].lower()
+        value = _session_item(key, environ[name], name, warn)
+        if value is not None:
+            given[key] = value
+    # split on "\n" only, so another line separator stays inside the value
+    # and drops it instead of cutting it.
+    for line in (input_text or "").split("\n"):
+        m = SESSION_LINE_RE.match(line.rstrip("\r"))
+        if not m:
+            continue
+        value = _session_item(m.group(1), m.group(2), "input line", warn)
+        if value is not None:
+            given[m.group(1)] = value
+
+    facts = {"engine": engine or ""}
+    if "engine_session_id" not in given:
+        facts["engine_session_id"] = engine_session_id(
+            engine, lore_uuid, environ, limit) or ""
+    result = {}
+    for key in FRAMEWORK_KEYS:
+        value = given.get(key)
+        if value is None:
+            value = _session_item(key, facts.get(key, ""), "engine fact", warn)
+        if value is not None:
+            result[key] = value
+    for key in sorted(k for k in given if k not in FRAMEWORK_KEYS):
+        if len(result) >= SESSION_KEYS_MAX:
+            warn("dropped key %s: over %d keys" % (key, SESSION_KEYS_MAX))
+            continue
+        result[key] = given[key]
+    return result
+
+
+def render_session_block(identity):
+    """The frontmatter lines, ready to copy. Empty string for an empty map."""
+    if not identity:
+        return ""
+    lines = ["session:"]
+    for key, value in identity.items():
+        name = json.dumps(key) if key in YAML_WORDS else key
+        lines.append("  %s: %s" % (name, json.dumps(value, ensure_ascii=False)))
+    return "\n".join(lines) + "\n"
+
+
+def cmd_identity(argv):
+    ap = argparse.ArgumentParser(prog="session-takeover identity")
+    ap.add_argument("--engine", required=True,
+                    help="engine that runs this session (claude, codex, "
+                         "cursor, antigravity, ...)")
+    ap.add_argument("--lore-uuid", help="the Lore session UUID of Step 1")
+    ap.add_argument("--input", metavar="FILE",
+                    help="file with the 'Session <key>: <value>' lines of the "
+                         "finalize input; '-' reads standard input")
+    a = ap.parse_args(argv)
+    text = ""
+    if a.input:
+        try:
+            if a.input == "-":
+                text = sys.stdin.buffer.read().decode("utf-8", "replace")
+            else:
+                text = Path(a.input).read_text("utf-8", "replace")
+        except OSError as e:
+            sys.stderr.write("warning: input lines not read: %s\n" % e)
+    block = render_session_block(
+        resolve_session_identity(a.engine, a.lore_uuid, text))
+    sys.stdout.buffer.write(block.encode("utf-8", "replace"))
+    return 0
 
 
 def _resolve_log_arg(session, engine=None):
@@ -1720,6 +1889,8 @@ def main():
         sys.exit(cmd_archive(sys.argv[2:]))
     if sys.argv[1:2] == ["stats"]:
         sys.exit(cmd_stats(sys.argv[2:]))
+    if sys.argv[1:2] == ["identity"]:
+        sys.exit(cmd_identity(sys.argv[2:]))
     if sys.argv[1:2] == ["reflection-input"]:
         sys.exit(cmd_reflection_input(sys.argv[2:]))
 
@@ -1733,7 +1904,8 @@ def main():
                          "into its transcript (requires --engine); prints the "
                          "path, or exits non-zero if no candidate logs exist")
     ap.add_argument("--require-verified", action="store_true",
-                    help="with --find-by-uuid, reject heuristic fallback")
+                    help="accepted for compatibility; --find-by-uuid is always "
+                         "verified since v49")
     ap.add_argument("--engine", choices=sorted(LISTERS),
                     help="limit --list / force log format")
     ap.add_argument("--limit", type=int, default=None,
@@ -1757,18 +1929,11 @@ def main():
             args.find_by_uuid, args.engine, args.limit or 50
         )
         if path is None:
-            sys.exit(1)  # no candidate logs at all — caller warns and skips
-        if confidence == "heuristic":
-            if args.require_verified:
-                sys.stderr.write(
-                    "error: no candidate log contained the UUID; verified "
-                    "resolution is required\n"
-                )
-                sys.exit(1)
             sys.stderr.write(
-                "warning: no candidate log contained the UUID; falling back "
-                "to the most-recently-modified log for this engine\n"
+                "error: no candidate log contained the UUID; no fallback to "
+                "another session's log\n"
             )
+            sys.exit(1)  # unverified — caller warns and skips
         print(path)
         return
 

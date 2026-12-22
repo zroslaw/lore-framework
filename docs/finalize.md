@@ -138,8 +138,12 @@ native session log, and it is the step most often lost: `summarize.md` is long, 
 through it, and a step whose output is only consumed hundreds of lines later is easy to read past
 and never perform. Doing it first also gives you the true session `start` timestamp for free.
 
+Then run Step 2b (`session-takeover identity`) for the host summary's `session:` block. If the
+text that started finalize has lines `Session <key>: <value>`, they are the input of that step:
+keep them through the earlier phases. It never blocks.
+
 It must not create or commit a transcript archive. Before committing, verify that the host summary
-carries `usage:` frontmatter when the stats command succeeded, or states the exact reason it was
+carries a `session:` block and `usage:` frontmatter when the stats command succeeded, or states the exact reason it was
 omitted. A summary with neither is a defect, not a permitted outcome.
 
 ## Phase 4 — Commit and Push

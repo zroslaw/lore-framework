@@ -219,3 +219,5 @@ one agent subtree at a time. Keep the 3-attempt cap and all existing scope limit
   older serial host path until deliberately upgraded.
 - A green lifecycle run alone does not prove which tool ran. When upgrading another procedure to
   `Task`, check tool-call logs, not only a passing scenario or a model self-report.
+
+**Session identity (v49).** Engine session id: env `CURSOR_CONVERSATION_ID` (Cursor CLI; probed 2026-12-22 on the CLI that reports `grok 2.0.25`, stable across resume). Without it, the native agent-transcript log that holds the Lore session UUID (strict match). Cursor can run in process, where a per-process variable cannot tell sessions apart: then give `Session <key>: <value>` lines at finalize. Other keys of the `session:` map: see `summarize.md` Step 2b.
