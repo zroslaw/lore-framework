@@ -39,11 +39,11 @@ record_repo_pull() {
 # single TTY would otherwise garble each other's prompts. Failures surface
 # cleanly in the per-repo report.
 export GIT_TERMINAL_PROMPT=0
-# GIT_TERMINAL_PROMPT=0 covers only Git's own HTTP(S) prompt, not SSH. For SSH
-# remotes, append BatchMode (an unknown host key or passphrase prompt becomes an
-# immediate failure — parallel jobs can't answer prompts anyway) and
-# ConnectTimeout (bounds the connect), preserving any GIT_SSH_COMMAND the user set.
-export GIT_SSH_COMMAND="${GIT_SSH_COMMAND:-ssh} -o BatchMode=yes -o ConnectTimeout=10"
+# GIT_TERMINAL_PROMPT=0 covers only Git's own HTTP(S) prompt, not SSH. Each
+# remote git call goes through lr_net_git, which makes an `ssh` transport fail
+# fast and keeps the SSH command that the user configured for that repo.
+# shellcheck source=git-ssh-env.sh
+source "$PULL_SCRIPT_DIR/git-ssh-env.sh"
 
 # ----------------------------------------------------------------------------
 # Workspace
@@ -264,7 +264,7 @@ if [[ -d "$WORKSPACE/.git" || -f "$WORKSPACE/.git" ]] \
     # workspace that is 12 commits behind reads as current — which is exactly
     # the state /lr:check --workspace reports as S14. Fetch first (refs only, no
     # working-tree change, safe on a dirty tree), then count.
-    if git -C "$WORKSPACE" fetch --quiet origin >/dev/null 2>&1 \
+    if lr_net_git "$WORKSPACE" fetch --quiet origin >/dev/null 2>&1 \
        && upstream="$(git -C "$WORKSPACE" rev-parse --abbrev-ref --symbolic-full-name '@{u}' 2>/dev/null)" \
        && [[ -n "$upstream" ]]; then
       behind="$(git -C "$WORKSPACE" rev-list --count "HEAD..$upstream" 2>/dev/null || echo "")"
@@ -279,7 +279,7 @@ if [[ -d "$WORKSPACE/.git" || -f "$WORKSPACE/.git" ]] \
       phase0_state="warned (behind-ness unknown)"
     fi
   else
-    if git -C "$WORKSPACE" pull --ff-only >/dev/null 2>&1; then
+    if lr_net_git "$WORKSPACE" pull --ff-only >/dev/null 2>&1; then
       phase0_state="pulled"
       record_repo_pull "$WORKSPACE"
     else
@@ -507,7 +507,7 @@ run_clone_batch() {
     (
       # `--` terminates option parsing so a hostile URL starting with `-` is
       # treated as a positional argument (URL), not a git flag.
-      LC_ALL=C git clone -- "$url" "$target" >"$tmpdir/clone-$key.out" 2>&1
+      LC_ALL=C lr_net_git "" clone -- "$url" "$target" >"$tmpdir/clone-$key.out" 2>&1
       ec=$?
       # Drop the marker the instant `git clone` returns — before any other work.
       # Anything after this point is no longer an interruptible clone, and a signal
@@ -708,7 +708,7 @@ if [[ ${#top_level_repos[@]} -gt 0 ]]; then
     repo="$WORKSPACE/$name"
     key="$(safe_key "$name" "$i")"
     (
-      { LC_ALL=C git -C "$repo" pull --ff-only 2>&1
+      { LC_ALL=C lr_net_git "$repo" pull --ff-only 2>&1
         pull_ec=$?
         echo "$pull_ec" >"$tmpdir/pull-$key.exit"
         if [[ $pull_ec -eq 0 ]]; then record_repo_pull "$repo"; fi

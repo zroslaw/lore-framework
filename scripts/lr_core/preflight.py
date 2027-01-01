@@ -165,9 +165,11 @@ def pull_repo(repo, ttl=DEFAULT_PULL_TTL_SEC, fresh=False, do_pull=True):
     skip the network round-trip entirely.
 
     Step 6 (the pull itself): run `git -C <repo> pull --ff-only` with
-    `GIT_TERMINAL_PROMPT=0` and `GIT_SSH_COMMAND='ssh -o BatchMode=yes -o
-    ConnectTimeout=10'` so an unauthenticated HTTPS/SSH remote fails fast
-    instead of hanging on a prompt, and bound the whole call to ~60s.
+    `GIT_TERMINAL_PROMPT=0` and, for an `ssh` transport, `-o BatchMode=yes
+    -o ConnectTimeout=10` added to the configured SSH command (the docstring
+    of `common.network_env` gives the exact rule; never replace a configured
+    command) so an unauthenticated HTTPS/SSH remote fails fast instead of
+    hanging on a prompt, and bound the whole call to ~60s.
     Executing this by hand: apply that bound with your engine profile's
     **runtime-bounding** binding (`docs/engines/<engine>.md`) — on Claude Code
     the Bash tool's own timeout parameter. Do NOT wrap it in a `timeout`/
@@ -240,7 +242,7 @@ def pull_repo(repo, ttl=DEFAULT_PULL_TTL_SEC, fresh=False, do_pull=True):
     # Per-transport fast-fail niceties over the subprocess-timeout backstop.
     # GNU `timeout` is deliberately not used — it is absent on macOS/BSD
     # (docs/conventions.md § Tooling: Portable Shell).
-    env = network_env()
+    env = network_env(repo)
     rc, out, err = git(repo, ["pull", "--ff-only"], env_extra=env)
     if not git_answered(rc):
         return _git_unrunnable(err, rc)

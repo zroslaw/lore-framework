@@ -149,10 +149,41 @@ def read_text(path):
         return None
 
 
-def network_env():
-    """Non-interactive transport shared by all remote Git callers."""
-    return {"GIT_TERMINAL_PROMPT": "0",
-            "GIT_SSH_COMMAND": "ssh -o BatchMode=yes -o ConnectTimeout=10"}
+SSH_FAIL_FAST = "-o BatchMode=yes -o ConnectTimeout=10"
+SSH_PROGRAM_RE = re.compile(r"""\s*(?:"([^"]*)"|'([^']*)'|(\S+))""")
+
+
+def network_env(repo=None):
+    """Non-interactive transport shared by all remote Git callers.
+
+    Returns the variables to add for one git call in `repo` (default: the
+    current directory). The SSH transport that the user configured must stay in
+    use: it can select keys, hosts, or a different client.
+
+    Manual fallback: always set `GIT_TERMINAL_PROMPT=0`. Then find the SSH
+    command in git's own order: env `GIT_SSH_COMMAND`; else
+    `git -C <repo> config --get core.sshCommand`; else env `GIT_SSH`; else
+    `ssh`. Only if that command's program (first word) is `ssh` or `ssh.exe`,
+    set `GIT_SSH_COMMAND` to the command plus `SSH_FAIL_FAST`. A wrapper, a
+    different client, or a `GIT_SSH` program stays as it is (set nothing); the
+    time limit of the call bounds a hang. `scripts/git-ssh-env.sh` is the same
+    rule for the shell scripts.
+    """
+    env = {"GIT_TERMINAL_PROMPT": "0"}
+    command = os.environ.get("GIT_SSH_COMMAND")
+    if not command:
+        argv = ["git"] + (["-C", repo] if repo else [])
+        rc, out, _ = run(argv + ["config", "--get", "core.sshCommand"], timeout=15)
+        if rc == 0:
+            command = out.rstrip("\r\n")
+        elif rc == 1 and not os.environ.get("GIT_SSH"):  # 1: the key is not set
+            command = "ssh"
+    match = SSH_PROGRAM_RE.match(command or "")
+    if match:
+        program = next((g for g in match.groups() if g is not None), "")
+        if re.split(r"[/\\]", program)[-1] in ("ssh", "ssh.exe"):
+            env["GIT_SSH_COMMAND"] = "%s %s" % (command, SSH_FAIL_FAST)
+    return env
 
 
 def run(argv, timeout, env_extra=None, cwd=None):

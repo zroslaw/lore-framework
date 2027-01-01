@@ -602,7 +602,7 @@ def commit_local(repo, entries, kind="lore"):
             # the whole timeout before failing.
             rc, _, err = git(repo, ["add", "-A", "--pathspec-from-file=" + add_spec,
                                     "--pathspec-file-nul"], timeout=120,
-                             env_extra=network_env())
+                             env_extra=network_env(repo))
             if add_spec != spec:
                 try:
                     os.remove(add_spec)
@@ -614,7 +614,7 @@ def commit_local(repo, entries, kind="lore"):
         rc, _, err = git(repo, ["commit", "-m", COMMIT_MESSAGE,
                                 "--pathspec-from-file=" + spec,
                                 "--pathspec-file-nul"], timeout=120,
-                         env_extra=network_env())
+                         env_extra=network_env(repo))
         if not git_answered(rc) or rc != 0:
             result["error"] = explain_git_failure(err, "git commit failed")
             return result
@@ -669,7 +669,7 @@ def integrate(repo, remote, target):
     """
     result = {"status": None, "conflicts": [], "detail": None}
     rc, _, err = git(repo, ["fetch", remote], timeout=FETCH_TIMEOUT_SEC,
-                     env_extra=network_env())
+                     env_extra=network_env(repo))
     if not git_answered(rc) or rc != 0:
         result["status"] = "failed"
         result["detail"] = explain_git_failure(err, "git fetch failed")
@@ -764,7 +764,7 @@ def push(repo, remote, remote_branch, target, attempts=MAX_PUSH_ATTEMPTS):
     for _ in range(max(1, attempts)):
         result["attempts"] += 1
         rc, _, err = git(repo, ["push", remote, "HEAD:refs/heads/%s" % remote_branch],
-                         timeout=PUSH_TIMEOUT_SEC, env_extra=network_env())
+                         timeout=PUSH_TIMEOUT_SEC, env_extra=network_env(repo))
         if git_answered(rc) and rc == 0:
             result["status"] = "pushed"
             return result

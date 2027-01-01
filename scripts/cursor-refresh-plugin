@@ -18,7 +18,8 @@
 set -euo pipefail
 
 export GIT_TERMINAL_PROMPT=0
-export GIT_SSH_COMMAND="${GIT_SSH_COMMAND:-ssh} -o BatchMode=yes -o ConnectTimeout=10"
+# shellcheck source=git-ssh-env.sh
+source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/git-ssh-env.sh"
 
 resolve_target_dir() {
   local candidate=""
@@ -61,7 +62,7 @@ fi
 OLD_HEAD="$(git -C "$TARGET_DIR" rev-parse HEAD)"
 VERSION_BEFORE="$(tr -d '[:space:]' < "$TARGET_DIR/VERSION")"
 
-if ! git -C "$TARGET_DIR" pull --ff-only; then
+if ! lr_net_git "$TARGET_DIR" pull --ff-only; then
   echo "cursor-refresh-plugin: git pull --ff-only failed for $TARGET_DIR" >&2
   exit 1
 fi

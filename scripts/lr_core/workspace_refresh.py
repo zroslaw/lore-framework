@@ -324,7 +324,9 @@ def _run_workspace_pull(script_path, workspace_root, timeout=WORKSPACE_PULL_TIME
     `subprocess.run` so the group kill is reachable from this function at all.
     """
     env = os.environ.copy()
-    env.update(network_env())
+    # Only the HTTP(S) setting: the SSH command can differ per repo, so the
+    # script resolves it for each repo (`git-ssh-env.sh`).
+    env["GIT_TERMINAL_PROMPT"] = "0"
     try:
         proc = subprocess.Popen(
             [script_path, workspace_root],
